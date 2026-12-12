@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a73e8">
+<title>Школа — сейчас</title>
+<style>
+  :root { --bg: #1a73e8; --text: #ffffff; --text-2: rgba(255,255,255,.8); }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121417; --text: #e8eaed; --text-2: #9aa0a6; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; overflow: hidden;
+  }
+  .widget { width: 100%; text-align: center; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; font-weight: 600; margin-bottom: 8px; }
+  .title { font-size: 28px; font-weight: 700; line-height: 1.2; margin-bottom: 8px; word-break: break-word; }
+  .sub { font-size: 16px; opacity: .9; margin-bottom: 12px; }
+  .countdown { display: inline-block; padding: 6px 14px; background: rgba(255,255,255,.15); border-radius: 20px; font-size: 14px; font-weight: 600; }
+  .empty { font-size: 20px; opacity: .8; }
+  .tap-hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; opacity: .5; }
+  body { position: relative; }
+</style>
+</head>
+<body>
+  <div class="widget" id="widget"><div class="label">Загрузка…</div></div>
+  <div class="tap-hint">Тап — открыть расписание</div>
+<script>
+const pad = n => String(n).padStart(2,'0');
+const timeToMin = t => { if (!t) return 0; const [h,m] = t.split(':').map(Number); return h*60+m; };
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+function get(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e) { return def; } }
+function render() {
+  const lessons = get('lessons', []);
+  const events = get('events', []);
+  const today = new Date();
+  const dow = today.getDay();
+  const todayS = todayStr();
+  const now = today.getHours()*60 + today.getMinutes();
+  const all = [
+    ...lessons.filter(l => l.dayOfWeek === dow).map(l => ({...l, _t:'l'})),
+    ...events.filter(e => e.date === todayS).map(e => ({...e, _t:'e'}))
+  ].sort((a,b) => timeToMin(a.startTime) - timeToMin(b.startTime));
+  let current = null, next = null;
+  for (const it of all) {
+    const s = timeToMin(it.startTime), e = timeToMin(it.endTime);
+    if (now >= s && now < e) current = it;
+    else if (s > now && !next) next = it;
+  }
+  const w = document.getElementById('widget');
+  if (current) {
+    const left = timeToMin(current.endTime) - now;
+    w.innerHTML = `<div class="label">${current._t==='e' ? '⚡ событие' : '📚 сейчас идёт'}</div>
+      <div class="title">${current.name}</div>
+      <div class="sub">${current.startTime} – ${current.endTime}</div>
+      <div class="countdown">⏱ до конца ${left} мин</div>`;
+  } else if (next) {
+    const inMin = timeToMin(next.startTime) - now;
+    const txt = inMin < 60 ? `${inMin} мин` : `${Math.floor(inMin/60)} ч ${inMin%60} мин`;
+    w.innerHTML = `<div class="label">⏳ далее</div>
+      <div class="title">${next.name}</div>
+      <div class="sub">${next.startTime} – ${next.endTime}</div>
+      <div class="countdown">начнётся через ${txt}</div>`;
+  } else {
+    w.innerHTML = `<div class="label">сегодня</div><div class="empty">🎉 Свободный день</div><div class="sub" style="margin-top:8px">занятий нет</div>`;
+  }
+}
+document.body.onclick = () => { window.location.href = './index.html'; };
+render();
+setInterval(render, 30000);
+</script>
+</body>
+</html>

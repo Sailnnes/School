@@ -1,0 +1,26 @@
+{
+  "name": "Школа — расписание",
+  "short_name": "Школа",
+  "description": "Расписание уроков, календарь заметок и предметы",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a73e8",
+  "theme_color": "#1a73e8",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%234285f4'/><stop offset='1' stop-color='%231a73e8'/></linearGradient></defs><rect width='512' height='512' rx='110' fill='url(%23g)'/><g fill='none' stroke='white' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'><path d='M256 120 L256 360'/><path d='M180 200 Q256 140 332 200'/><path d='M170 260 Q256 200 342 260'/><path d='M180 320 Q256 260 332 320'/><circle cx='256' cy='390' r='18' fill='white' stroke='none'/></g></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%234285f4'/><stop offset='1' stop-color='%231a73e8'/></linearGradient></defs><rect width='192' height='192' rx='42' fill='url(%23g)'/><g fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'><path d='M96 45 L96 135'/><path d='M67 75 Q96 52 125 75'/><path d='M64 100 Q96 77 128 100'/><path d='M67 125 Q96 102 125 125'/><circle cx='96' cy='148' r='7' fill='white' stroke='none'/></g></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

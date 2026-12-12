@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
+<title>Школа</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg: #f5f6fa; --surface: #ffffff; --surface-2: #f0f2f7;
+    --text: #1a1c1e; --text-2: #5f6368;
+    --primary: #1a73e8; --primary-contrast: #ffffff;
+    --accent: #ff7a00; --border: #e4e6eb;
+    --shadow: 0 2px 8px rgba(0,0,0,.08); --shadow-lg: 0 6px 20px rgba(0,0,0,.12);
+    --radius: 16px; --radius-sm: 10px;
+    --success: #0f9d58; --danger: #d93025; --nav-height: 64px;
+  }
+  [data-theme="dark"] {
+    --bg: #121417; --surface: #1e2126; --surface-2: #272b31;
+    --text: #e8eaed; --text-2: #9aa0a6;
+    --primary: #8ab4f8; --primary-contrast: #121417;
+    --accent: #ff9a3c; --border: #2d3137;
+    --shadow: 0 2px 8px rgba(0,0,0,.4); --shadow-lg: 0 6px 20px rgba(0,0,0,.5);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", sans-serif;
+    font-size: 17px; line-height: 1.4; min-height: 100vh; overscroll-behavior-y: contain;
+  }
+  body { padding-bottom: calc(var(--nav-height) + 16px); }
+
+  .header { position: sticky; top: 0; z-index: 10; background: var(--surface); padding: 14px 16px 10px; box-shadow: var(--shadow); }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .header-title { font-size: 22px; font-weight: 700; }
+  .header-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); border: none; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; }
+  .icon-btn:active { transform: scale(.92); }
+  .header-actions { display: flex; gap: 6px; }
+  .back-btn { background: none; border: none; color: var(--primary); font-size: 16px; font-weight: 600; cursor: pointer; padding: 6px 12px; margin: -6px -12px 0 0; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height); background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 50; box-shadow: 0 -2px 8px rgba(0,0,0,.05); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: none; border: none; color: var(--text-2); cursor: pointer; font-size: 11px; font-weight: 500; transition: color .15s; }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 22px; }
+
+  .page { display: none; } .page.active { display: block; }
+
+  .days { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .day-chip { flex: 0 0 auto; min-width: 56px; padding: 10px 8px; background: var(--surface-2); border: 2px solid transparent; border-radius: 14px; text-align: center; cursor: pointer; transition: all .15s; }
+  .day-chip.active { background: var(--primary); color: var(--primary-contrast); border-color: var(--primary); }
+  .day-chip.today { border-color: var(--accent); }
+  .day-name { font-size: 13px; font-weight: 600; }
+  .day-num { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+  .now-card { margin: 14px 16px 0; padding: 16px; background: linear-gradient(135deg, var(--primary), #4285f4); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+  [data-theme="dark"] .now-card { background: linear-gradient(135deg, #1a4f9e, #2a5fb5); }
+  .now-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; opacity: .85; font-weight: 600; }
+  .now-title { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .now-sub { font-size: 14px; opacity: .9; margin-top: 4px; }
+  .now-countdown { display: inline-block; margin-top: 10px; padding: 6px 12px; background: rgba(255,255,255,.2); border-radius: 20px; font-size: 14px; font-weight: 600; }
+  .now-empty { font-size: 15px; opacity: .9; margin-top: 6px; }
+
+  .list { padding: 12px 16px; }
+  .list-empty { text-align: center; padding: 40px 20px; color: var(--text-2); font-size: 15px; }
+  .list-empty-icon { font-size: 48px; opacity: .5; margin-bottom: 8px; }
+
+  .lesson-card { background: var(--surface); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start; border-left: 5px solid var(--primary); position: relative; transition: transform .1s; cursor: pointer; }
+  .lesson-card:active { transform: scale(.98); }
+  .lesson-card.event { border-left-color: var(--accent); }
+  .lesson-card.event::before { content: "СОБЫТИЕ"; position: absolute; top: 8px; right: 10px; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: var(--accent); color: #fff; letter-spacing: .5px; }
+  .lesson-time { flex: 0 0 auto; min-width: 64px; text-align: center; }
+  .lesson-start { font-size: 18px; font-weight: 700; }
+  .lesson-end { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .lesson-body { flex: 1; min-width: 0; padding-right: 8px; }
+  .lesson-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .lesson-meta { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+  .lesson-date-tag { display: inline-block; margin-top: 6px; font-size: 11px; padding: 2px 8px; background: var(--surface-2); border-radius: 10px; color: var(--text-2); }
+
+  .note-card { background: var(--surface); border-radius: var(--radius); padding: 14px 80px 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); border-left: 5px solid var(--primary); position: relative; cursor: pointer; }
+  .note-card:active { transform: scale(.98); }
+  .note-text-preview { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+
+  .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+  .action-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); border: none; color: var(--text-2); font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .action-btn:active { background: var(--border); }
+  .action-btn.delete:active { background: var(--danger); color: #fff; }
+
+  .topic-card { background: var(--surface); border-radius: var(--radius); padding: 14px 80px 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); border-left: 4px solid var(--primary); position: relative; cursor: pointer; }
+  .topic-card:active { transform: scale(.98); }
+  .topic-title { font-size: 16px; font-weight: 600; }
+  .topic-date { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .topic-preview { font-size: 13px; color: var(--text-2); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topic-formula-preview { font-size: 12px; color: var(--primary); margin-top: 4px; font-family: "Courier New", monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .fab { position: fixed; bottom: calc(var(--nav-height) + 16px); right: 20px; width: 58px; height: 58px; border-radius: 50%; background: var(--primary); color: var(--primary-contrast); border: none; font-size: 30px; font-weight: 300; box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; transition: transform .15s; }
+  .fab:active { transform: scale(.9); }
+  .fab.hidden { display: none; }
+
+  .type-picker { position: fixed; bottom: calc(var(--nav-height) + 84px); right: 20px; display: none; flex-direction: column; gap: 10px; z-index: 19; }
+  .type-picker.show { display: flex; }
+  .type-btn { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--surface); border: none; border-radius: 28px; box-shadow: var(--shadow-lg); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; animation: slideUp .2s; }
+  .type-btn-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: flex-end; justify-content: center; z-index: 100; animation: fadeIn .2s; }
+  .modal-overlay.show { display: flex; }
+  .modal-overlay.center { align-items: center; padding: 20px; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal { background: var(--surface); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 20px; animation: slideUp .25s; }
+  .modal-overlay.center .modal { border-radius: 20px; animation: fadeIn .15s; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-title { font-size: 20px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 28px; color: var(--text-2); cursor: pointer; line-height: 1; }
+  .modal-msg { font-size: 15px; color: var(--text-2); margin-bottom: 8px; line-height: 1.5; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  .form-input, .form-select, .form-textarea { width: 100%; padding: 12px 14px; background: var(--surface-2); border: 2px solid transparent; border-radius: var(--radius-sm); color: var(--text); font-size: 16px; font-family: inherit; transition: border-color .15s; }
+  .form-textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+  .form-textarea.formula { font-family: "Courier New", monospace; font-size: 15px; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--primary); }
+  .form-input.error, .form-select.error { border-color: var(--danger) !important; }
+  .form-error { color: var(--danger); font-size: 13px; margin-top: 4px; display: none; font-weight: 500; }
+  .form-error.show { display: block; }
+  .form-row { display: flex; gap: 10px; } .form-row > * { flex: 1; }
+
+  .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-dot { width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; }
+  .color-dot.active { border-color: var(--text); transform: scale(1.1); }
+
+  .btn { width: 100%; padding: 14px; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px; transition: transform .1s; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--primary); color: var(--primary-contrast); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  .view-section { margin-bottom: 16px; }
+  .view-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-2); font-weight: 600; margin-bottom: 6px; }
+  .view-value { font-size: 16px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+  .view-value.formula { font-family: "Courier New", monospace; font-size: 15px; }
+  .view-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .view-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; color: var(--text-2); flex-wrap: wrap; }
+  .view-color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+  .cal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
+  .cal-month { font-size: 20px; font-weight: 700; }
+  .cal-nav { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); border: none; color: var(--text); font-size: 20px; cursor: pointer; }
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 8px; }
+  .cal-weekday { text-align: center; font-size: 12px; color: var(--text-2); font-weight: 600; padding: 8px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 8px 16px; gap: 4px; }
+  .cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8px; border-radius: 12px; cursor: pointer; position: relative; font-size: 15px; font-weight: 500; transition: background .15s; }
+  .cal-day:active { background: var(--surface-2); }
+  .cal-day.other-month { opacity: .3; }
+  .cal-day.today { background: var(--primary); color: var(--primary-contrast); font-weight: 700; }
+  .cal-day.selected { border: 2px solid var(--accent); }
+  .cal-dots { display: flex; gap: 3px; margin-top: 4px; max-width: 80%; flex-wrap: wrap; justify-content: center; }
+  .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  .subject-card { background: var(--surface); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: center; cursor: pointer; border-left: 5px solid var(--primary); }
+  .subject-card:active { transform: scale(.98); }
+  .subject-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; flex-shrink: 0; }
+  .subject-info { flex: 1; min-width: 0; }
+  .subject-name { font-size: 17px; font-weight: 600; }
+  .subject-count { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 14px 22px; border-radius: 14px; font-size: 15px; font-weight: 500; z-index: 500; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: var(--shadow-lg); max-width: 90%; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--danger); color: #fff; }
+  .toast.success { background: var(--success); color: #fff; }
+
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<div class="header" id="header">
+  <div class="header-top">
+    <div id="headerLeft">
+      <div class="header-title" id="headerTitle">Расписание</div>
+      <div class="header-sub" id="headerSub"></div>
+    </div>
+    <div class="header-actions" id="headerActions">
+      <button class="icon-btn" id="backupBtn" title="Бэкап">⬇</button>
+      <button class="icon-btn" id="themeBtn" title="Тема">🌙</button>
+    </div>
+  </div>
+  <div id="headerExtra"></div>
+</div>
+
+<div class="page active" id="pageSchedule">
+  <div class="now-card" id="nowCard"><div class="now-label">Сейчас</div><div class="now-empty">Загрузка…</div></div>
+  <div class="list" id="scheduleList"></div>
+</div>
+
+<div class="page" id="pageCalendar">
+  <div class="cal-header">
+    <button class="cal-nav" id="calPrev">‹</button>
+    <div class="cal-month" id="calMonth"></div>
+    <button class="cal-nav" id="calNext">›</button>
+  </div>
+  <div class="cal-weekdays">
+    <div class="cal-weekday">Пн</div><div class="cal-weekday">Вт</div>
+    <div class="cal-weekday">Ср</div><div class="cal-weekday">Чт</div>
+    <div class="cal-weekday">Пт</div><div class="cal-weekday">Сб</div>
+    <div class="cal-weekday">Вс</div>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="list" id="calDayList"></div>
+</div>
+
+<div class="page" id="pageSubjects"><div class="list" id="subjectsList"></div></div>
+<div class="page" id="pageSubjectDetail"><div class="list" id="topicsList"></div></div>
+
+<div class="bottom-nav">
+  <button class="nav-item active" data-page="schedule"><span class="nav-icon">📅</span><span>Расписание</span></button>
+  <button class="nav-item" data-page="calendar"><span class="nav-icon">📆</span><span>Календарь</span></button>
+  <button class="nav-item" data-page="subjects"><span class="nav-icon">📚</span><span>Предметы</span></button>
+</div>
+
+<button class="fab" id="fab">+</button>
+
+<div class="type-picker" id="typePicker">
+  <button class="type-btn" data-type="lesson"><span class="type-btn-icon" style="background:#1a73e8;color:#fff">📚</span> Обычный урок</button>
+  <button class="type-btn" data-type="event"><span class="type-btn-icon" style="background:#ff7a00;color:#fff">⚡</span> Внезапное событие</button>
+</div>
+
+<!-- MODAL: LESSON/EVENT -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="editTitle">Новая запись</div><button class="modal-close" data-close>×</button></div>
+    <input type="hidden" id="editId"><input type="hidden" id="editType">
+    <div class="form-group"><label class="form-label">Название</label><input class="form-input" id="editName" placeholder="Например: Математика"><div class="form-error" id="errName">Введите название</div></div>
+    <div class="form-group" id="groupDay"><label class="form-label">День недели</label><select class="form-select" id="editDay"><option value="1">Понедельник</option><option value="2">Вторник</option><option value="3">Среда</option><option value="4">Четверг</option><option value="5">Пятница</option><option value="6">Суббота</option><option value="0">Воскресенье</option></select></div>
+    <div class="form-group" id="groupDate" style="display:none"><label class="form-label">Дата события</label><input class="form-input" type="date" id="editDate"><div class="form-error" id="errDate">Укажите дату</div></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Начало</label><input class="form-input" type="time" id="editStart"><div class="form-error" id="errStart">Укажите время</div></div>
+      <div class="form-group"><label class="form-label">Конец</label><input class="form-input" type="time" id="editEnd"><div class="form-error" id="errEnd">Конец позже начала</div></div>
+    </div>
+    <div class="form-group"><label class="form-label">Преподаватель / место</label><input class="form-input" id="editMeta" placeholder="каб. 305, Иванов И.И."></div>
+    <div class="form-group"><label class="form-label">Цвет</label><div class="color-picker" id="colorPicker"></div></div>
+    <button type="button" class="btn btn-primary" id="saveBtn">Сохранить</button>
+    <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none">Удалить</button>
+    <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: NOTE (edit) -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="noteModalTitle">Новая заметка</div><button class="modal-close" data-close>×</button></div>
+    <input type="hidden" id="noteId"><input type="hidden" id="noteDate">
+    <div class="form-group"><label class="form-label">Дата</label><input class="form-input" type="date" id="noteDateDisplay" readonly></div>
+    <div class="form-group"><label class="form-label">Заметка</label><textarea class="form-textarea" id="noteText" placeholder="Что нужно сделать, напоминание, идея..."></textarea><div class="form-error" id="errNoteText">Введите текст заметки</div></div>
+    <div class="form-group"><label class="form-label">Цвет</label><div class="color-picker" id="noteColorPicker"></div></div>
+    <button type="button" class="btn btn-primary" id="saveNoteBtn">Сохранить</button>
+    <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: NOTE (view) -->
+<div class="modal-overlay" id="noteViewModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Заметка</div><button class="modal-close" data-close>×</button></div>
+    <div class="view-meta" id="noteViewMeta"></div>
+    <div class="view-section"><div class="view-label">Текст заметки</div><div class="view-value" id="noteViewText"></div></div>
+    <button type="button" class="btn btn-primary" id="noteViewEditBtn">✏️ Редактировать</button>
+    <button type="button" class="btn btn-danger" id="noteViewDeleteBtn">🗑 Удалить</button>
+    <button type="button" class="btn btn-secondary" data-close>Закрыть</button>
+  </div>
+</div>
+
+<!-- MODAL: SUBJECT -->
+<div class="modal-overlay" id="subjectModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="subjectModalTitle">Новый предмет</div><button class="modal-close" data-close>×</button></div>
+    <input type="hidden" id="subjectId">
+    <div class="form-group"><label class="form-label">Название предмета</label><input class="form-input" id="subjectName" placeholder="Например: Математика"></div>
+    <div class="form-group"><label class="form-label">Иконка (эмодзи)</label><input class="form-input" id="subjectIcon" placeholder="📐" maxlength="4"></div>
+    <div class="form-group"><label class="form-label">Цвет</label><div class="color-picker" id="subjectColorPicker"></div></div>
+    <button type="button" class="btn btn-primary" id="saveSubjectBtn">Сохранить</button>
+    <button type="button" class="btn btn-danger" id="deleteSubjectBtn" style="display:none">Удалить предмет</button>
+    <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: TOPIC (edit) -->
+<div class="modal-overlay" id="topicModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="topicModalTitle">Новая тема</div><button class="modal-close" data-close>×</button></div>
+    <input type="hidden" id="topicId"><input type="hidden" id="topicSubjectId">
+    <div class="form-group"><label class="form-label">Название темы</label><input class="form-input" id="topicTitle" placeholder="Например: Квадратные уравнения"><div class="form-error" id="errTopicTitle">Введите название темы</div></div>
+    <div class="form-group"><label class="form-label">Дата</label><input class="form-input" type="date" id="topicDate"></div>
+    <div class="form-group"><label class="form-label">📝 Заметки / конспект</label><textarea class="form-textarea" id="topicNotes" placeholder="Краткое содержание, правила, определения..."></textarea></div>
+    <div class="form-group"><label class="form-label">🔢 Формулы</label><textarea class="form-textarea formula" id="topicFormulas" placeholder="D = b² - 4ac&#10;x = (-b ± √D) / 2a"></textarea></div>
+    <button type="button" class="btn btn-primary" id="saveTopicBtn">Сохранить</button>
+    <button type="button" class="btn btn-secondary" data-close>Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: TOPIC (view) -->
+<div class="modal-overlay" id="topicViewModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Тема</div><button class="modal-close" data-close>×</button></div>
+    <div class="view-title" id="topicViewTitle"></div>
+    <div class="view-meta" id="topicViewMeta"></div>
+    <div class="view-section" id="topicViewNotesSection"><div class="view-label">📝 Заметки / конспект</div><div class="view-value" id="topicViewNotes"></div></div>
+    <div class="view-section" id="topicViewFormulasSection"><div class="view-label">🔢 Формулы</div><div class="view-value formula" id="topicViewFormulas"></div></div>
+    <button type="button" class="btn btn-primary" id="topicViewEditBtn">✏️ Редактировать</button>
+    <button type="button" class="btn btn-danger" id="topicViewDeleteBtn">🗑 Удалить</button>
+    <button type="button" class="btn btn-secondary" data-close>Закрыть</button>
+  </div>
+</div>
+
+<!-- MODAL: BACKUP -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Бэкап данных</div><button class="modal-close" data-close>×</button></div>
+    <button class="btn btn-primary" id="exportBtn">📤 Экспорт в JSON</button>
+    <button class="btn btn-secondary" id="importBtn">📥 Импорт из JSON</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn btn-secondary" id="resetBtn">🗑 Сбросить все данные</button>
+    <button class="btn btn-secondary" data-close>Закрыть</button>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM -->
+<div class="modal-overlay center" id="confirmModal">
+  <div class="modal">
+    <div class="modal-title" id="confirmTitle" style="margin-bottom:10px">Подтверждение</div>
+    <div class="modal-msg" id="confirmMsg"></div>
+    <button type="button" class="btn btn-danger" id="confirmOk">Удалить</button>
+    <button type="button" class="btn btn-secondary" id="confirmCancel">Отмена</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS = ['#1a73e8','#0f9d58','#f4b400','#d93025','#9334e6','#ff7a00','#00acc1','#e91e63'];
+const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTH_NAMES_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DAY_NAMES_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const DAY_NAMES_FULL  = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+
+const Store = {
+  get(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e) { return def; } },
+  set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch(e) { return false; } },
+  getLessons() { return this.get('lessons', []); }, setLessons(v) { return this.set('lessons', v); },
+  getEvents() { return this.get('events', []); }, setEvents(v) { return this.set('events', v); },
+  getCalendarNotes() { return this.get('calendarNotes', []); }, setCalendarNotes(v) { return this.set('calendarNotes', v); },
+  getSubjects() { return this.get('subjects', []); }, setSubjects(v) { return this.set('subjects', v); },
+  getTheme() { return this.get('theme', 'light'); }, setTheme(v) { this.set('theme', v); },
+  getSelectedDay() { return this.get('selectedDay', new Date().getDay()); }, setSelectedDay(v) { this.set('selectedDay', v); }
+};
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const pad = n => String(n).padStart(2,'0');
+const timeToMin = t => { if (!t) return 0; const [h,m] = t.split(':').map(Number); return h*60+m; };
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const dateStr = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const prettyDate = d => d.getDate() + ' ' + MONTH_NAMES_GEN[d.getMonth()] + ', ' + DAY_NAMES_FULL[d.getDay()];
+const escapeHtml = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function getNextDateForDayOfWeek(targetDay) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  let diff = targetDay - today.getDay(); if (diff < 0) diff += 7;
+  const d = new Date(today); d.setDate(today.getDate() + diff); return d;
+}
+function nowMinutes() { const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+
+function seedSubjectsIfEmpty() {
+  if (Store.getSubjects().length) return;
+  Store.setSubjects([
+    { id: uid(), name: 'Математика', icon: '📐', color: '#1a73e8', topics: [] },
+    { id: uid(), name: 'Русский', icon: '📝', color: '#d93025', topics: [] },
+    { id: uid(), name: 'Английский', icon: '🇬🇧', color: '#9334e6', topics: [] },
+    { id: uid(), name: 'Физика', icon: '⚛️', color: '#0f9d58', topics: [] },
+    { id: uid(), name: 'Химия', icon: '🧪', color: '#ff7a00', topics: [] }
+  ]);
+}
+function cleanupEvents() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  Store.setEvents(Store.getEvents().filter(e => {
+    const d = new Date(e.date); d.setHours(0,0,0,0);
+    return (today - d) / 86400000 <= 1;
+  }));
+}
+
+/* ===== CONFIRM ===== */
+let confirmResolve = null;
+function appConfirm(title, message, okText) {
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    document.getElementById('confirmTitle').textContent = title || 'Подтверждение';
+    document.getElementById('confirmMsg').textContent = message || '';
+    document.getElementById('confirmOk').textContent = okText || 'Удалить';
+    document.getElementById('confirmModal').classList.add('show');
+  });
+}
+function finishConfirm(result) {
+  document.getElementById('confirmModal').classList.remove('show');
+  if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(result); }
+}
+document.getElementById('confirmOk').onclick = () => finishConfirm(true);
+document.getElementById('confirmCancel').onclick = () => finishConfirm(false);
+document.getElementById('confirmModal').addEventListener('click', e => { if (e.target === document.getElementById('confirmModal')) finishConfirm(false); });
+
+/* ===== NAV ===== */
+let currentPage = 'schedule';
+let currentSubjectId = null;
+let calViewDate = new Date();
+let calSelectedDate = null;
+let currentViewNoteId = null;
+let currentViewTopicId = null;
+
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (page === 'schedule') {
+    document.getElementById('pageSchedule').classList.add('active');
+    document.querySelector('[data-page="schedule"]').classList.add('active');
+    document.getElementById('headerTitle').textContent = 'Расписание';
+    document.getElementById('headerSub').textContent = prettyDate(new Date());
+    document.getElementById('headerExtra').innerHTML = '<div class="days" id="daysBar"></div>';
+    document.getElementById('fab').classList.remove('hidden');
+    renderSchedulePage();
+  } else if (page === 'calendar') {
+    document.getElementById('pageCalendar').classList.add('active');
+    document.querySelector('[data-page="calendar"]').classList.add('active');
+    document.getElementById('headerTitle').textContent = 'Календарь';
+    document.getElementById('headerSub').textContent = 'Заметки по дням';
+    document.getElementById('headerExtra').innerHTML = '';
+    document.getElementById('fab').classList.remove('hidden');
+    renderCalendar();
+  } else if (page === 'subjects') {
+    document.getElementById('pageSubjects').classList.add('active');
+    document.querySelector('[data-page="subjects"]').classList.add('active');
+    document.getElementById('headerTitle').textContent = 'Предметы';
+    document.getElementById('headerSub').textContent = Store.getSubjects().length + ' предметов';
+    document.getElementById('headerExtra').innerHTML = '';
+    document.getElementById('fab').classList.remove('hidden');
+    renderSubjects();
+  } else if (page === 'subjectDetail') {
+    document.getElementById('pageSubjectDetail').classList.add('active');
+    document.getElementById('headerTitle').innerHTML = '<button class="back-btn" onclick="switchPage(\'subjects\')">← Назад</button>';
+    document.getElementById('headerSub').textContent = '';
+    document.getElementById('headerExtra').innerHTML = '';
+    document.getElementById('fab').classList.remove('hidden');
+    renderSubjectDetail();
+  }
+}
+document.querySelectorAll('.nav-item').forEach(btn => { btn.onclick = () => switchPage(btn.dataset.page); });
+
+/* ===== SCHEDULE ===== */
+function renderSchedulePage() { renderDaysBar(); renderNowCard(); renderScheduleList(); }
+
+function renderDaysBar() {
+  const bar = document.getElementById('daysBar'); if (!bar) return;
+  bar.innerHTML = '';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const selected = Store.getSelectedDay();
+  for (let i = 1; i <= 7; i++) {
+    const dayIdx = i % 7;
+    const date = getNextDateForDayOfWeek(dayIdx);
+    const isToday = date.getTime() === today.getTime();
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (dayIdx === selected ? ' active' : '') + (isToday ? ' today' : '');
+    chip.innerHTML = `<div class="day-name">${DAY_NAMES_SHORT[dayIdx]}</div><div class="day-num">${date.getDate()}</div>`;
+    chip.onclick = () => { Store.setSelectedDay(dayIdx); renderDaysBar(); renderScheduleList(); };
+    bar.appendChild(chip);
+  }
+}
+
+function renderNowCard() {
+  const card = document.getElementById('nowCard');
+  const today = new Date(); const todayDow = today.getDay(); const todayS = todayStr(); const now = nowMinutes();
+  const lessons = Store.getLessons().filter(l => l.dayOfWeek === todayDow).map(l => ({ ...l, _type:'lesson' }));
+  const events = Store.getEvents().filter(e => e.date === todayS).map(e => ({ ...e, _type:'event' }));
+  const all = [...lessons, ...events].sort((a,b) => timeToMin(a.startTime) - timeToMin(b.startTime));
+  let current = null, next = null;
+  for (const it of all) {
+    const s = timeToMin(it.startTime), e = timeToMin(it.endTime);
+    if (now >= s && now < e) current = it; else if (s > now && !next) next = it;
+  }
+  if (current) {
+    const left = timeToMin(current.endTime) - now;
+    card.innerHTML = `<div class="now-label">Сейчас идёт${current._type==='event' ? ' · событие' : ''}</div>
+      <div class="now-title">${escapeHtml(current.name)}</div>
+      <div class="now-sub">${current.startTime} – ${current.endTime}${current.meta ? ' · '+escapeHtml(current.meta) : ''}</div>
+      <div class="now-countdown">⏱ До конца: ${left} мин</div>`;
+  } else if (next) {
+    const inMin = timeToMin(next.startTime) - now;
+    const inText = inMin < 60 ? `${inMin} мин` : `${Math.floor(inMin/60)} ч ${inMin%60} мин`;
+    card.innerHTML = `<div class="now-label">Перемена · далее</div>
+      <div class="now-title">${escapeHtml(next.name)}</div>
+      <div class="now-sub">${next.startTime} – ${next.endTime}${next.meta ? ' · '+escapeHtml(next.meta) : ''}</div>
+      <div class="now-countdown">⏳ Начнётся через ${inText}</div>`;
+  } else {
+    card.innerHTML = `<div class="now-label">Сегодня</div><div class="now-title">Свободный день 🎉</div><div class="now-empty">На сегодня занятий нет</div>`;
+  }
+}
+
+function renderScheduleList() {
+  const list = document.getElementById('scheduleList');
+  const day = Store.getSelectedDay();
+  const targetDate = getNextDateForDayOfWeek(day);
+  const targetDateS = dateStr(targetDate);
+  const lessons = Store.getLessons().filter(l => l.dayOfWeek === day).map(l => ({ ...l, _type:'lesson', _date: targetDateS, _dateObj: targetDate }));
+  const events = Store.getEvents().filter(e => e.date === targetDateS).map(e => ({ ...e, _type:'event', _date: e.date, _dateObj: new Date(e.date) }));
+  const all = [...lessons, ...events].sort((a,b) => timeToMin(a.startTime) - timeToMin(b.startTime));
+  if (!all.length) {
+    list.innerHTML = `<div class="list-empty"><div class="list-empty-icon">📭</div>Нет записей на ${DAY_NAMES_FULL[targetDate.getDay()]}, ${targetDate.getDate()} ${MONTH_NAMES_GEN[targetDate.getMonth()]}<br>Нажмите «+», чтобы добавить</div>`;
+    return;
+  }
+  list.innerHTML = all.map(it => {
+    const isEvent = it._type === 'event';
+    const dateLabel = isEvent ? `<div class="lesson-date-tag">📅 ${it._dateObj.getDate()} ${MONTH_NAMES_GEN[it._dateObj.getMonth()]}</div>` : '';
+    return `<div class="lesson-card ${isEvent ? 'event' : ''}" data-id="${it.id}" data-type="${it._type}" style="border-left-color:${it.color}">
+      <div class="lesson-time"><div class="lesson-start">${it.startTime}</div><div class="lesson-end">${it.endTime}</div></div>
+      <div class="lesson-body"><div class="lesson-name">${escapeHtml(it.name)}</div>
+      ${it.meta ? `<div class="lesson-meta">${escapeHtml(it.meta)}</div>` : ''}${dateLabel}</div></div>`;
+  }).join('');
+}
+
+/* ===== CALENDAR ===== */
+function renderCalendar() {
+  const year = calViewDate.getFullYear(); const month = calViewDate.getMonth();
+  document.getElementById('calMonth').textContent = MONTH_NAMES[month] + ' ' + year;
+  const grid = document.getElementById('calGrid'); grid.innerHTML = '';
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startWeekday = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = lastDay.getDate();
+  const today = new Date(); today.setHours(0,0,0,0); const todayS = todayStr();
+  const prevMonthLast = new Date(year, month, 0).getDate();
+  for (let i = startWeekday - 1; i >= 0; i--) grid.appendChild(createCalDayCell(prevMonthLast - i, true, null));
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateS = year + '-' + pad(month + 1) + '-' + pad(d);
+    const dateObj = new Date(year, month, d);
+    const notes = Store.getCalendarNotes().filter(n => n.date === dateS);
+    grid.appendChild(createCalDayCell(d, false, dateObj, dateS === todayS, notes));
+  }
+  const totalCells = startWeekday + daysInMonth;
+  const remaining = (7 - totalCells % 7) % 7;
+  for (let i = 1; i <= remaining; i++) grid.appendChild(createCalDayCell(i, true, null));
+  renderCalDayList();
+}
+function createCalDayCell(dayNum, otherMonth, dateObj, isToday, notes) {
+  const cell = document.createElement('div');
+  cell.className = 'cal-day' + (otherMonth ? ' other-month' : '') + (isToday ? ' today' : '');
+  cell.textContent = dayNum;
+  if (!otherMonth && notes && notes.length) {
+    const dots = document.createElement('div'); dots.className = 'cal-dots';
+    notes.slice(0,4).forEach(n => { const dot = document.createElement('div'); dot.className = 'cal-dot'; dot.style.background = n.color || '#1a73e8'; dots.appendChild(dot); });
+    cell.appendChild(dots);
+  }
+  if (!otherMonth && dateObj) {
+    cell.onclick = () => {
+      calSelectedDate = dateStr(dateObj);
+      document.querySelectorAll('.cal-day').forEach(c => c.classList.remove('selected'));
+      cell.classList.add('selected');
+      renderCalDayList();
+    };
+  }
+  return cell;
+}
+function renderCalDayList() {
+  const list = document.getElementById('calDayList');
+  if (!calSelectedDate) {
+    list.innerHTML = '<div class="list-empty"><div class="list-empty-icon">👆</div>Выберите день в календаре<br>Нажмите «+» чтобы добавить заметку</div>';
+    return;
+  }
+  const dateObj = new Date(calSelectedDate);
+  const notes = Store.getCalendarNotes().filter(n => n.date === calSelectedDate).sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||''));
+  let html = `<div style="padding: 0 16px 8px; font-weight: 600; font-size: 15px;">${prettyDate(dateObj)} · ${notes.length} ${notes.length===1?'заметка':(notes.length<5?'заметки':'заметок')}</div>`;
+  if (!notes.length) {
+    html += '<div class="list-empty">Нет заметок на этот день<br>Нажмите «+» чтобы добавить</div>';
+  } else {
+    html += notes.map(n => `
+      <div class="note-card" style="border-left-color:${n.color}" data-id="${n.id}">
+        <div class="card-actions">
+          <button class="action-btn edit-btn" data-kind="note" data-id="${n.id}" title="Редактировать">✏️</button>
+          <button class="action-btn delete delete-btn" data-kind="note" data-id="${n.id}" title="Удалить">🗑</button>
+        </div>
+        <div class="note-text-preview">${escapeHtml(n.text)}</div>
+      </div>`).join('');
+  }
+  list.innerHTML = html;
+}
+document.getElementById('calPrev').onclick = () => { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); };
+document.getElementById('calNext').onclick = () => { calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar(); };
+
+/* ===== SUBJECTS ===== */
+function renderSubjects() {
+  const list = document.getElementById('subjectsList');
+  const subjects = Store.getSubjects();
+  document.getElementById('headerSub').textContent = subjects.length + ' предметов';
+  if (!subjects.length) {
+    list.innerHTML = '<div class="list-empty"><div class="list-empty-icon">📚</div>Нет предметов. Нажмите «+» чтобы добавить.</div>';
+    return;
+  }
+  list.innerHTML = subjects.map(s => {
+    const count = (s.topics || []).length;
+    return `<div class="subject-card" data-id="${s.id}" style="border-left-color:${s.color}">
+      <div class="subject-icon" style="background:${s.color}">${s.icon || '📘'}</div>
+      <div class="subject-info"><div class="subject-name">${escapeHtml(s.name)}</div>
+      <div class="subject-count">${count} ${count===1?'тема':(count<5?'темы':'тем')}</div></div></div>`;
+  }).join('');
+  list.querySelectorAll('.subject-card').forEach(el => {
+    el.oncontextmenu = (e) => { e.preventDefault(); openSubjectModal(el.dataset.id); };
+  });
+}
+
+/* ===== SUBJECT DETAIL ===== */
+function renderSubjectDetail() {
+  const subject = Store.getSubjects().find(s => s.id === currentSubjectId);
+  if (!subject) { switchPage('subjects'); return; }
+  document.getElementById('headerSub').textContent = subject.name;
+  const list = document.getElementById('topicsList');
+  const topics = (subject.topics || []).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  if (!topics.length) {
+    list.innerHTML = '<div class="list-empty"><div class="list-empty-icon">📖</div>Нет пройденных тем<br>Нажмите «+» чтобы добавить</div>';
+    return;
+  }
+  list.innerHTML = topics.map(t => {
+    const preview = t.notes ? t.notes.substring(0,60) : '';
+    const formulaPreview = t.formulas ? t.formulas.split('\n')[0].substring(0,50) : '';
+    return `<div class="topic-card" style="border-left-color:${subject.color}" data-id="${t.id}">
+      <div class="card-actions">
+        <button class="action-btn edit-btn" data-kind="topic" data-id="${t.id}" title="Редактировать">✏️</button>
+        <button class="action-btn delete delete-btn" data-kind="topic" data-id="${t.id}" title="Удалить">🗑</button>
+      </div>
+      <div class="topic-title">${escapeHtml(t.title)}</div>
+      ${t.date ? `<div class="topic-date">📅 ${formatTopicDate(t.date)}</div>` : ''}
+      ${preview ? `<div class="topic-preview">${escapeHtml(preview)}${t.notes.length>60?'...':''}</div>` : ''}
+      ${formulaPreview ? `<div class="topic-formula-preview">🔢 ${escapeHtml(formulaPreview)}${t.formulas.split('\n')[0].length>50?'...':''}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function formatTopicDate(ds) { if (!ds) return ''; const [y,m,d] = ds.split('-').map(Number); return d + ' ' + MONTH_NAMES_GEN[m-1] + ' ' + y; }
+
+/* ===== ДЕЛЕГИРОВАННЫЕ КЛИКИ ===== */
+document.addEventListener('click', async (e) => {
+  const del = e.target.closest('.delete-btn');
+  if (del) {
+    const kind = del.dataset.kind; const id = del.dataset.id;
+    if (kind === 'note') { if (await appConfirm('Удалить заметку?', 'Заметка будет удалена безвозвратно.', 'Удалить')) doDeleteNote(id); }
+    else if (kind === 'topic') { if (await appConfirm('Удалить тему?', 'Тема будет удалена безвозвратно.', 'Удалить')) doDeleteTopic(id); }
+    return;
+  }
+  const edit = e.target.closest('.edit-btn');
+  if (edit) {
+    const kind = edit.dataset.kind; const id = edit.dataset.id;
+    if (kind === 'note') openNoteModal(id);
+    else if (kind === 'topic') openTopicModal(id);
+    return;
+  }
+  const note = e.target.closest('.note-card');
+  if (note) { openNoteView(note.dataset.id); return; }
+  const topic = e.target.closest('.topic-card');
+  if (topic) { openTopicView(topic.dataset.id); return; }
+  const subj = e.target.closest('.subject-card');
+  if (subj) { currentSubjectId = subj.dataset.id; switchPage('subjectDetail'); return; }
+  const lesson = e.target.closest('.lesson-card');
+  if (lesson) { openEditModal(lesson.dataset.type, lesson.dataset.id); return; }
+});
+
+/* ===== VIEW MODALS ===== */
+function openNoteView(id) {
+  const n = Store.getCalendarNotes().find(x => x.id === id); if (!n) return;
+  currentViewNoteId = id;
+  const dateObj = new Date(n.date);
+  document.getElementById('noteViewMeta').innerHTML = `<span class="view-color-dot" style="background:${n.color}"></span> 📅 ${prettyDate(dateObj)}`;
+  document.getElementById('noteViewText').textContent = n.text || '(пусто)';
+  document.getElementById('noteViewModal').classList.add('show');
+}
+document.getElementById('noteViewEditBtn').onclick = () => { closeModal('noteViewModal'); if (currentViewNoteId) openNoteModal(currentViewNoteId); };
+document.getElementById('noteViewDeleteBtn').onclick = async () => {
+  if (!currentViewNoteId) return;
+  if (await appConfirm('Удалить заметку?', 'Заметка будет удалена безвозвратно.', 'Удалить')) {
+    doDeleteNote(currentViewNoteId);
+    closeModal('noteViewModal');
+  }
+};
+
+function openTopicView(id) {
+  const s = Store.getSubjects().find(x => x.id === currentSubjectId);
+  const t = s && (s.topics || []).find(x => x.id === id); if (!t) return;
+  currentViewTopicId = id;
+  document.getElementById('topicViewTitle').textContent = t.title || '(без названия)';
+  const metaHtml = [];
+  if (t.date) metaHtml.push(`📅 ${formatTopicDate(t.date)}`);
+  if (s) metaHtml.push(`<span class="view-color-dot" style="background:${s.color}"></span> ${escapeHtml(s.name)}`);
+  document.getElementById('topicViewMeta').innerHTML = metaHtml.join(' &nbsp;·&nbsp; ');
+  const notesSec = document.getElementById('topicViewNotesSection');
+  if (t.notes) { document.getElementById('topicViewNotes').textContent = t.notes; notesSec.style.display = ''; } else notesSec.style.display = 'none';
+  const formSec = document.getElementById('topicViewFormulasSection');
+  if (t.formulas) { document.getElementById('topicViewFormulas').textContent = t.formulas; formSec.style.display = ''; } else formSec.style.display = 'none';
+  document.getElementById('topicViewModal').classList.add('show');
+}
+document.getElementById('topicViewEditBtn').onclick = () => { closeModal('topicViewModal'); if (currentViewTopicId) openTopicModal(currentViewTopicId); };
+document.getElementById('topicViewDeleteBtn').onclick = async () => {
+  if (!currentViewTopicId) return;
+  if (await appConfirm('Удалить тему?', 'Тема будет удалена безвозвратно.', 'Удалить')) {
+    doDeleteTopic(currentViewTopicId);
+    closeModal('topicViewModal');
+  }
+};
+
+function doDeleteNote(id) {
+  Store.setCalendarNotes(Store.getCalendarNotes().filter(x => x.id !== id));
+  renderCalendar();
+  toast('🗑 Заметка удалена', 'success');
+}
+function doDeleteTopic(id) {
+  const subjects = Store.getSubjects();
+  const s = subjects.find(x => x.id === currentSubjectId);
+  if (s) { s.topics = (s.topics || []).filter(t => t.id !== id); Store.setSubjects(subjects); renderSubjectDetail(); toast('🗑 Тема удалена', 'success'); }
+}
+
+/* ===== EDIT MODALS ===== */
+function clearErrors() { document.querySelectorAll('.form-input, .form-select').forEach(el => el.classList.remove('error')); document.querySelectorAll('.form-error').forEach(el => el.classList.remove('show')); }
+function showFieldError(inputId, errId) { const i = document.getElementById(inputId); const e = document.getElementById(errId); if (i) i.classList.add('error'); if (e) e.classList.add('show'); if (i) i.focus(); }
+function renderColorPicker(hostId, active) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = COLORS.map(c => `<div class="color-dot ${c===active?'active':''}" style="background:${c}" data-color="${c}"></div>`).join('');
+  host.querySelectorAll('.color-dot').forEach(el => { el.onclick = () => { host.querySelectorAll('.color-dot').forEach(x => x.classList.remove('active')); el.classList.add('active'); }; });
+}
+function getSelectedColor(hostId) { const a = document.querySelector('#' + hostId + ' .color-dot.active'); return a ? a.dataset.color : '#1a73e8'; }
+
+function openEditModal(type, id, defaultDate) {
+  document.getElementById('editId').value = id || '';
+  document.getElementById('editType').value = type;
+  document.getElementById('editName').value = '';
+  document.getElementById('editStart').value = '';
+  document.getElementById('editEnd').value = '';
+  document.getElementById('editMeta').value = '';
+  document.getElementById('editDate').value = defaultDate || todayStr();
+  clearErrors();
+  const groupDay = document.getElementById('groupDay');
+  const groupDate = document.getElementById('groupDate');
+  const deleteBtn = document.getElementById('deleteBtn');
+  const title = document.getElementById('editTitle');
+  if (type === 'lesson') { groupDay.style.display=''; groupDate.style.display='none'; title.textContent = id ? 'Редактировать урок' : 'Новый урок'; }
+  else { groupDay.style.display='none'; groupDate.style.display=''; title.textContent = id ? 'Редактировать событие' : 'Новое событие'; }
+  renderColorPicker('colorPicker', '#1a73e8');
+  if (id) {
+    const arr = type === 'lesson' ? Store.getLessons() : Store.getEvents();
+    const it = arr.find(x => x.id === id);
+    if (it) {
+      document.getElementById('editName').value = it.name || '';
+      document.getElementById('editStart').value = it.startTime || '';
+      document.getElementById('editEnd').value = it.endTime || '';
+      document.getElementById('editMeta').value = it.meta || '';
+      if (type === 'lesson') document.getElementById('editDay').value = it.dayOfWeek;
+      else document.getElementById('editDate').value = it.date;
+      renderColorPicker('colorPicker', it.color || '#1a73e8');
+    }
+    deleteBtn.style.display = '';
+  } else deleteBtn.style.display = 'none';
+  document.getElementById('editModal').classList.add('show');
+}
+
+document.getElementById('saveBtn').onclick = function() {
+  clearErrors();
+  const type = document.getElementById('editType').value;
+  const id = document.getElementById('editId').value || uid();
+  const name = document.getElementById('editName').value.trim();
+  let startTime = document.getElementById('editStart').value;
+  let endTime = document.getElementById('editEnd').value;
+  const meta = document.getElementById('editMeta').value.trim();
+  const color = getSelectedColor('colorPicker');
+  if (!name) { showFieldError('editName','errName'); toast('⚠️ Введите название','error'); return; }
+  if (!startTime) { showFieldError('editStart','errStart'); toast('⚠️ Укажите время начала','error'); return; }
+  if (!endTime) { showFieldError('editEnd','errEnd'); toast('⚠️ Укажите время конца','error'); return; }
+  if (timeToMin(endTime) <= timeToMin(startTime)) { const ne = timeToMin(startTime)+30; endTime = pad(Math.floor(ne/60))+':'+pad(ne%60); document.getElementById('editEnd').value = endTime; }
+  if (type === 'event') {
+    const date = document.getElementById('editDate').value;
+    if (!date) { showFieldError('editDate','errDate'); toast('⚠️ Укажите дату','error'); return; }
+    const arr = Store.getEvents(); const idx = arr.findIndex(x => x.id === id);
+    const item = { id, date, startTime, endTime, name, meta, color };
+    if (idx >= 0) arr[idx] = item; else arr.push(item); Store.setEvents(arr);
+  } else {
+    const dayOfWeek = parseInt(document.getElementById('editDay').value, 10);
+    const arr = Store.getLessons(); const idx = arr.findIndex(x => x.id === id);
+    const item = { id, dayOfWeek, startTime, endTime, name, meta, color };
+    if (idx >= 0) arr[idx] = item; else arr.push(item); Store.setLessons(arr);
+  }
+  closeModal('editModal'); refreshCurrentPage(); toast('✅ Сохранено: ' + name, 'success');
+};
+
+document.getElementById('deleteBtn').onclick = async () => {
+  const type = document.getElementById('editType').value;
+  const id = document.getElementById('editId').value;
+  if (!id) return;
+  if (await appConfirm('Удалить запись?', 'Запись будет удалена безвозвратно.', 'Удалить')) {
+    if (type === 'lesson') Store.setLessons(Store.getLessons().filter(x => x.id !== id));
+    else Store.setEvents(Store.getEvents().filter(x => x.id !== id));
+    closeModal('editModal'); refreshCurrentPage(); toast('🗑 Удалено', 'success');
+  }
+};
+
+function openNoteModal(id) {
+  document.getElementById('noteId').value = id || '';
+  document.getElementById('noteDate').value = calSelectedDate || todayStr();
+  document.getElementById('noteDateDisplay').value = calSelectedDate || todayStr();
+  document.getElementById('noteText').value = '';
+  document.getElementById('noteModalTitle').textContent = id ? 'Редактировать заметку' : 'Новая заметка';
+  renderColorPicker('noteColorPicker', '#1a73e8'); clearErrors();
+  if (id) {
+    const n = Store.getCalendarNotes().find(x => x.id === id);
+    if (n) { document.getElementById('noteText').value = n.text || ''; document.getElementById('noteDate').value = n.date || calSelectedDate; document.getElementById('noteDateDisplay').value = n.date || calSelectedDate; renderColorPicker('noteColorPicker', n.color || '#1a73e8'); }
+  }
+  document.getElementById('noteModal').classList.add('show');
+}
+document.getElementById('saveNoteBtn').onclick = () => {
+  const id = document.getElementById('noteId').value || uid();
+  const date = document.getElementById('noteDate').value;
+  const text = document.getElementById('noteText').value.trim();
+  const color = getSelectedColor('noteColorPicker');
+  if (!text) { showFieldError('noteText','errNoteText'); toast('⚠️ Введите текст заметки','error'); return; }
+  if (!date) { toast('⚠️ Укажите дату','error'); return; }
+  const arr = Store.getCalendarNotes(); const idx = arr.findIndex(x => x.id === id);
+  const item = { id, date, text, color, createdAt: new Date().toISOString() };
+  if (idx >= 0) arr[idx] = item; else arr.push(item); Store.setCalendarNotes(arr);
+  closeModal('noteModal'); renderCalendar(); toast('✅ Заметка сохранена', 'success');
+};
+
+function openSubjectModal(id) {
+  document.getElementById('subjectId').value = id || '';
+  document.getElementById('subjectName').value = '';
+  document.getElementById('subjectIcon').value = '';
+  document.getElementById('deleteSubjectBtn').style.display = 'none';
+  document.getElementById('subjectModalTitle').textContent = id ? 'Редактировать предмет' : 'Новый предмет';
+  renderColorPicker('subjectColorPicker', '#1a73e8');
+  if (id) {
+    const s = Store.getSubjects().find(x => x.id === id);
+    if (s) { document.getElementById('subjectName').value = s.name || ''; document.getElementById('subjectIcon').value = s.icon || ''; renderColorPicker('subjectColorPicker', s.color || '#1a73e8'); }
+    document.getElementById('deleteSubjectBtn').style.display = '';
+  }
+  document.getElementById('subjectModal').classList.add('show');
+}
+document.getElementById('saveSubjectBtn').onclick = () => {
+  const id = document.getElementById('subjectId').value || uid();
+  const name = document.getElementById('subjectName').value.trim();
+  const icon = document.getElementById('subjectIcon').value.trim() || '📘';
+  const color = getSelectedColor('subjectColorPicker');
+  if (!name) { toast('⚠️ Введите название','error'); return; }
+  const arr = Store.getSubjects(); const idx = arr.findIndex(x => x.id === id);
+  const item = { id, name, icon, color, topics: idx >= 0 ? (arr[idx].topics || []) : [] };
+  if (idx >= 0) arr[idx] = item; else arr.push(item); Store.setSubjects(arr);
+  closeModal('subjectModal'); refreshCurrentPage(); toast('✅ Предмет сохранён', 'success');
+};
+document.getElementById('deleteSubjectBtn').onclick = async () => {
+  const id = document.getElementById('subjectId').value;
+  if (!id) return;
+  if (await appConfirm('Удалить предмет?', 'Предмет и все его темы будут удалены безвозвратно.', 'Удалить')) {
+    Store.setSubjects(Store.getSubjects().filter(x => x.id !== id));
+    closeModal('subjectModal'); refreshCurrentPage(); toast('🗑 Предмет удалён', 'success');
+  }
+};
+
+function openTopicModal(id) {
+  document.getElementById('topicId').value = id || '';
+  document.getElementById('topicSubjectId').value = currentSubjectId;
+  document.getElementById('topicTitle').value = '';
+  document.getElementById('topicDate').value = todayStr();
+  document.getElementById('topicNotes').value = '';
+  document.getElementById('topicFormulas').value = '';
+  document.getElementById('topicModalTitle').textContent = id ? 'Редактировать тему' : 'Новая тема';
+  clearErrors();
+  if (id) {
+    const s = Store.getSubjects().find(x => x.id === currentSubjectId);
+    const t = s && (s.topics || []).find(x => x.id === id);
+    if (t) { document.getElementById('topicTitle').value = t.title || ''; document.getElementById('topicDate').value = t.date || todayStr(); document.getElementById('topicNotes').value = t.notes || ''; document.getElementById('topicFormulas').value = t.formulas || ''; }
+  }
+  document.getElementById('topicModal').classList.add('show');
+}
+document.getElementById('saveTopicBtn').onclick = () => {
+  const id = document.getElementById('topicId').value || uid();
+  const subjectId = document.getElementById('topicSubjectId').value;
+  const title = document.getElementById('topicTitle').value.trim();
+  const date = document.getElementById('topicDate').value;
+  const notes = document.getElementById('topicNotes').value.trim();
+  const formulas = document.getElementById('topicFormulas').value.trim();
+  if (!title) { showFieldError('topicTitle','errTopicTitle'); toast('⚠️ Введите название темы','error'); return; }
+  const arr = Store.getSubjects(); const s = arr.find(x => x.id === subjectId); if (!s) return;
+  if (!s.topics) s.topics = [];
+  const idx = s.topics.findIndex(x => x.id === id);
+  const item = { id, title, date, notes, formulas };
+  if (idx >= 0) s.topics[idx] = item; else s.topics.push(item);
+  Store.setSubjects(arr); closeModal('topicModal'); renderSubjectDetail(); toast('✅ Тема сохранена', 'success');
+};
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('.modal-overlay').classList.remove('show'); });
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  if (ov.id === 'confirmModal') return;
+  ov.onclick = e => { if (e.target === ov) ov.classList.remove('show'); };
+});
+
+/* ===== FAB ===== */
+const fab = document.getElementById('fab');
+const picker = document.getElementById('typePicker');
+fab.onclick = () => {
+  if (currentPage === 'schedule') picker.classList.toggle('show');
+  else if (currentPage === 'calendar') openNoteModal(null);
+  else if (currentPage === 'subjects') openSubjectModal(null);
+  else if (currentPage === 'subjectDetail') openTopicModal(null);
+};
+document.addEventListener('click', e => { if (!picker.contains(e.target) && e.target !== fab) picker.classList.remove('show'); });
+picker.querySelectorAll('.type-btn').forEach(b => { b.onclick = () => { picker.classList.remove('show'); openEditModal(b.dataset.type, null); }; });
+
+/* ===== THEME / BACKUP ===== */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? '☀' : '🌙';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'dark' ? '#121417' : '#1a73e8';
+}
+document.getElementById('themeBtn').onclick = () => { const next = Store.getTheme() === 'dark' ? 'light' : 'dark'; Store.setTheme(next); applyTheme(next); };
+
+document.getElementById('backupBtn').onclick = () => document.getElementById('backupModal').classList.add('show');
+document.getElementById('exportBtn').onclick = () => {
+  const data = { version: 3, exportedAt: new Date().toISOString(), lessons: Store.getLessons(), events: Store.getEvents(), calendarNotes: Store.getCalendarNotes(), subjects: Store.getSubjects() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = 'schedule-backup-' + todayStr() + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  toast('📤 Экспортировано', 'success');
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (await appConfirm('Импорт данных', 'Заменить текущие данные импортированными?', 'Импортировать')) {
+        if (Array.isArray(data.lessons)) Store.setLessons(data.lessons);
+        if (Array.isArray(data.events)) Store.setEvents(data.events);
+        if (Array.isArray(data.calendarNotes)) Store.setCalendarNotes(data.calendarNotes);
+        if (Array.isArray(data.subjects)) Store.setSubjects(data.subjects);
+        refreshCurrentPage(); closeModal('backupModal'); toast('📥 Импортировано', 'success');
+      }
+    } catch(err) { toast('❌ Ошибка файла', 'error'); }
+  };
+  reader.readAsText(f); e.target.value = '';
+};
+document.getElementById('resetBtn').onclick = async () => {
+  if (await appConfirm('Сброс данных', 'Удалить ВСЕ уроки, события, заметки и предметы? Это необратимо.', 'Сбросить')) {
+    Store.setLessons([]); Store.setEvents([]); Store.setCalendarNotes([]); Store.setSubjects([]);
+    refreshCurrentPage(); closeModal('backupModal'); toast('🗑 Очищено', 'success');
+  }
+};
+
+/* ===== TOAST ===== */
+let toastTimer;
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + (type || '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ===== REFRESH / INIT ===== */
+function refreshCurrentPage() {
+  if (currentPage === 'schedule') renderSchedulePage();
+  else if (currentPage === 'calendar') renderCalendar();
+  else if (currentPage === 'subjects') renderSubjects();
+  else if (currentPage === 'subjectDetail') renderSubjectDetail();
+}
+(function init(){
+  applyTheme(Store.getTheme());
+  seedSubjectsIfEmpty();
+  cleanupEvents();
+  switchPage('schedule');
+  setInterval(() => { if (currentPage === 'schedule') renderNowCard(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { cleanupEvents(); refreshCurrentPage(); } });
+})();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>
